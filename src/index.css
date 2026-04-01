@@ -22,3 +22,26 @@
 .glass-card {
   @apply bg-white/80 backdrop-blur-md border border-slate-200 shadow-xl rounded-2xl;
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #certificate-to-print, #certificate-to-print * {
+    visibility: visible;
+  }
+  #certificate-to-print {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: auto;
+    border: none !important;
+    box-shadow: none !important;
+    background: #fffdf5 !important;
+  }
+  /* Hide UI elements during print */
+  .no-print {
+    display: none !important;
+  }
+}

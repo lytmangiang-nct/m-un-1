@@ -19,7 +19,10 @@ import {
   Star,
   Medal,
   User,
-  History
+  History,
+  Award,
+  Download,
+  Share2
 } from 'lucide-react';
 import { QUESTIONS } from './constants';
 import { GameState, Score, LeaderboardEntry } from './types';
@@ -42,6 +45,8 @@ export default function App() {
   const [playerClass, setPlayerClass] = useState('');
   const [isSaved, setIsSaved] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [showCertificate, setShowCertificate] = useState(false);
+  const [playerRank, setPlayerRank] = useState<number | null>(null);
 
   useEffect(() => {
     const savedLeaderboard = localStorage.getItem('html_css_leaderboard');
@@ -51,7 +56,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
     if (gameState === 'QUIZ') {
       interval = setInterval(() => {
         setTimer((prev) => prev + 1);
@@ -72,6 +77,8 @@ export default function App() {
     setIsSaved(false);
     // We don't reset playerName and playerClass here if we want them to persist for the session
     setShowLeaderboard(false);
+    setShowCertificate(false);
+    setPlayerRank(null);
   };
 
   const activateLuckyStar = () => {
@@ -121,6 +128,17 @@ export default function App() {
         return a.timeSpent - b.timeSpent;
       })
       .slice(0, 5);
+
+    const rank = updatedLeaderboard.findIndex(e => 
+      e.name === newEntry.name && 
+      e.className === newEntry.className && 
+      e.points === newEntry.points && 
+      e.timeSpent === newEntry.timeSpent
+    );
+
+    if (rank !== -1) {
+      setPlayerRank(rank + 1);
+    }
 
     setLeaderboard(updatedLeaderboard);
     localStorage.setItem('html_css_leaderboard', JSON.stringify(updatedLeaderboard));
@@ -406,7 +424,7 @@ export default function App() {
             <div className="glass-card p-10 space-y-6 relative overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-2 bg-blue-600" />
               
-              {!showLeaderboard ? (
+              {!showLeaderboard && !showCertificate ? (
                 <>
                   <div className="flex justify-center">
                     <div className="relative">
@@ -456,6 +474,31 @@ export default function App() {
                     </div>
                   )}
 
+                  {isSaved && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="bg-emerald-50 p-6 rounded-2xl border border-emerald-100 space-y-4"
+                    >
+                      <div className="flex items-center justify-center gap-3 text-emerald-800">
+                        <Award className="w-8 h-8 text-emerald-600" />
+                        <div className="text-left">
+                          <p className="text-sm font-bold">
+                            {playerRank !== null ? `Chúc mừng! Bạn đạt Top ${playerRank}` : 'Hoàn thành xuất sắc!'}
+                          </p>
+                          <p className="text-xs opacity-80">Bạn đã nhận được giấy chứng nhận vinh danh.</p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => setShowCertificate(true)}
+                        className="w-full py-3 bg-emerald-600 text-white font-bold rounded-xl hover:bg-emerald-700 transition-all shadow-md shadow-emerald-100 flex items-center justify-center gap-2"
+                      >
+                        <Award className="w-5 h-5" />
+                        Xem Giấy Chứng Nhận
+                      </button>
+                    </motion.div>
+                  )}
+
                   <div className="flex gap-3">
                     <button
                       onClick={startGame}
@@ -473,6 +516,121 @@ export default function App() {
                     </button>
                   </div>
                 </>
+              ) : showCertificate ? (
+                <div className="space-y-8 py-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
+                      <Award className="w-6 h-6 text-emerald-600" />
+                      Giấy Chứng Nhận
+                    </h2>
+                    <button 
+                      onClick={() => setShowCertificate(false)}
+                      className="text-sm font-bold text-blue-600 hover:underline"
+                    >
+                      Quay lại
+                    </button>
+                  </div>
+
+                  {/* Certificate Design */}
+                  <div id="certificate-to-print" className="relative bg-[#fffdf5] border-[12px] border-double border-amber-200 p-8 rounded-sm shadow-2xl overflow-hidden min-h-[450px] flex flex-col items-center justify-center text-slate-800 font-serif">
+                    {/* Decorative corners */}
+                    <div className="absolute top-0 left-0 w-16 h-16 border-t-4 border-l-4 border-amber-400 opacity-30" />
+                    <div className="absolute top-0 right-0 w-16 h-16 border-t-4 border-r-4 border-amber-400 opacity-30" />
+                    <div className="absolute bottom-0 left-0 w-16 h-16 border-b-4 border-l-4 border-amber-400 opacity-30" />
+                    <div className="absolute bottom-0 right-0 w-16 h-16 border-b-4 border-r-4 border-amber-400 opacity-30" />
+                    
+                    {/* Watermark/Background Pattern */}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-[0.03] pointer-events-none">
+                      <Code2 className="w-96 h-96 rotate-12" />
+                    </div>
+
+                    <div className="relative z-10 space-y-6 w-full">
+                      <div className="space-y-2">
+                        <h3 className="text-amber-600 text-sm font-bold tracking-[0.2em] uppercase">Chứng Nhận Vinh Danh</h3>
+                        <div className="h-0.5 w-24 bg-amber-400 mx-auto" />
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="text-xs italic text-slate-500">Trân trọng trao tặng cho</p>
+                        <h4 className="text-3xl font-bold text-slate-900 tracking-tight">{playerName}</h4>
+                        <p className="text-sm font-medium text-slate-600">Học sinh lớp: {playerClass}</p>
+                      </div>
+
+                      <div className="py-4 space-y-3">
+                        <p className="text-sm leading-relaxed max-w-xs mx-auto">
+                          Đã xuất sắc hoàn thành thử thách kiến thức 
+                          <span className="font-bold block text-blue-700 mt-1">HTML & CSS MASTER - TIN HỌC 12</span>
+                        </p>
+                        <div className="flex items-center justify-center gap-4 py-2">
+                          <div className="text-center">
+                            <p className="text-[10px] uppercase text-slate-400">Thứ hạng</p>
+                            <p className="text-xl font-black text-amber-600">
+                              {playerRank !== null ? `TOP ${playerRank}` : 'HOÀN THÀNH'}
+                            </p>
+                          </div>
+                          <div className="w-px h-8 bg-slate-200" />
+                          <div className="text-center">
+                            <p className="text-[10px] uppercase text-slate-400">Điểm số</p>
+                            <p className="text-xl font-black text-blue-600">{score.points} đ</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-6 flex justify-between items-end px-4">
+                        <div className="text-left space-y-1">
+                          <p className="text-[10px] text-slate-400">Ngày cấp</p>
+                          <p className="text-xs font-bold">{new Date().toLocaleDateString('vi-VN')}</p>
+                        </div>
+                        <div className="relative">
+                          <div className="w-16 h-16 rounded-full border-4 border-amber-100 flex items-center justify-center">
+                            <Trophy className="w-8 h-8 text-amber-400 opacity-50" />
+                          </div>
+                          <div className="absolute -bottom-1 -right-1 bg-amber-500 text-white p-1 rounded-full shadow-lg">
+                            <CheckCircle2 className="w-3 h-3" />
+                          </div>
+                        </div>
+                        <div className="text-right space-y-1">
+                          <p className="text-[10px] text-slate-400">Xác nhận bởi</p>
+                          <p className="text-xs font-bold italic font-sans">HTML Master AI</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <button
+                      onClick={() => window.print()}
+                      className="flex-1 py-3 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
+                    >
+                      <Download className="w-5 h-5" />
+                      Tải xuống (In)
+                    </button>
+                    <button
+                      onClick={() => {
+                        const shareData = {
+                          title: 'Chứng nhận HTML & CSS Master',
+                          text: `Tôi vừa đạt Top ${playerRank} trong thử thách HTML & CSS Master!`,
+                          url: window.location.href
+                        };
+
+                        if (navigator.share) {
+                          navigator.share(shareData).catch(err => {
+                            console.error('Lỗi khi chia sẻ:', err);
+                          });
+                        } else {
+                          // Fallback: Copy to clipboard
+                          navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`)
+                            .then(() => alert('Đã sao chép liên kết vào bộ nhớ tạm!'))
+                            .catch(() => alert('Không thể sao chép liên kết.'));
+                        }
+                      }}
+                      className="flex-1 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all flex items-center justify-center gap-2"
+                    >
+                      <Share2 className="w-5 h-5" />
+                      Chia sẻ
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
